@@ -1,0 +1,43 @@
+========================================
+  ABRIR LA APP DESDE OTRO DISPOSITIVO
+========================================
+
+PASO 1 - En la PC donde está este proyecto
+-------------------------------------------
+1. Ejecuta:  npm run dev
+2. MIRA LA PANTALLA donde corre npm. Va a salir algo así:
+
+   ➜  Local:   http://localhost:8765/
+   ➜  Network: http://192.168.0.157:8765/
+
+   LA DIRECCIÓN "Network" ES LA QUE USARÁS (la tuya puede ser distinta).
+
+
+PASO 2 - Firewall (solo una vez)
+-------------------------------------------
+- Clic derecho en:  abrir-puerto-3000-firewall.bat
+- "Ejecutar como administrador"
+- Aceptar. Así otros dispositivos pueden conectar.
+
+
+PASO 3 - En el otro dispositivo (celular, otra PC)
+-------------------------------------------
+- Conéctalo al MISMO WiFi que la PC.
+- En el navegador escribe la dirección "Network" que viste en el PASO 1.
+
+  Ejemplo si en la PC salió:
+    Network: http://192.168.0.157:8765/
+
+  Entonces en el celular/tablet abre:
+    http://192.168.0.157:8765/cajero/login
+
+  NO uses 192.168.1.100 a menos que ESA sea la IP que te salió en la consola.
+  El puerto es 8765, no 3000.
+
+
+RESUMEN
+-------------------------------------------
+- Puerto de la app: 8765
+- La IP la dice la consola al hacer "npm run dev" (línea "Network").
+- Mismo WiFi en ambos dispositivos.
+- Si no abre desde el otro dispositivo, ejecuta el .bat como administrador.

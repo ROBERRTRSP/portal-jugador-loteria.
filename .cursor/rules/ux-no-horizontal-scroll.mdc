@@ -1,0 +1,37 @@
+---
+description: Regla global UX/UI - Sin scroll horizontal en ninguna pantalla
+globs: "**/*.tsx,**/*.jsx,src/**/*.css"
+alwaysApply: true
+---
+
+# UX/UI: Sin scroll horizontal
+
+## Regla obligatoria
+
+**No debe existir scroll horizontal para ver información importante en ninguna pantalla.** El usuario debe poder ver y entender toda la información clave sin deslizar de izquierda a derecha (escritorio, laptop, tablet).
+
+## Aplicación
+
+- **Tablas**: No usar tablas que obliguen a desplazamiento horizontal. Priorizar columnas clave; el resto en "ver más", drawer, tooltip o fila expandible.
+- **Contenedores**: Ningún bloque (tabla, grid, formulario) debe romper el ancho del layout. Usar `min-w-0`, `overflow-hidden` o `overflow-x-auto` solo en contenedores internos acotados, nunca en el viewport principal.
+- **Tablas en código**: Preferir `min-w-0` y `overflow-x-auto` en un wrapper con ancho máximo, o convertir a cards en móvil. Limitar columnas visibles; agrupar acciones en menú (tres puntos).
+- **Formularios largos**: Dividir en pasos, tabs o secciones; no una sola fila interminable.
+- **Textos largos**: Truncar con `truncate` + `title`/tooltip o detalle en vista expandible.
+- **Módulos**: Dashboard (tarjetas compactas, gráficos contenidos), Cajeros/Jugadores (lista compacta, detalle en drawer/perfil), Tickets (tabla resumida, detalle al abrir), Reportes (tabs, exportar para detalle), Financiero (bloques separados), Auditoría/Restricciones (columnas esenciales, detalle en panel/modal).
+
+## Componentes recomendados
+
+- Tablas responsivas sin scroll horizontal del viewport.
+- Row expansion para detalle.
+- Drawer lateral para detalle completo.
+- Cards responsivas en móvil en lugar de tabla ancha.
+- Tabs y acordeones para dividir contenido.
+- Menú de acciones (dropdown) en lugar de muchos botones en fila.
+- Tooltips para texto truncado.
+- Badges compactos.
+
+## Verificación
+
+Antes de cerrar una pantalla o componente con tabla/grid: comprobar que en viewport reducido (ej. 1024px y 768px) no aparece barra de scroll horizontal en el body o en el contenedor principal. Detalle secundario debe ir en drawer, modal, fila expandible o vista separada.
+
+Documentación completa: `docs/UX_UI_REGLA_GLOBAL.md`.

@@ -1,0 +1,251 @@
+// Banca de lotería dominicana online — Schema inicial
+// Stack: NestJS, Prisma, PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== RBAC ====================
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @map("name") @db.VarChar(80)
+  slug        String   @unique @map("slug") @db.VarChar(40)
+  description String?  @map("description") @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  users            User[]
+  rolePermissions  RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @map("name") @db.VarChar(80)
+  slug        String   @unique @map("slug") @db.VarChar(80)
+  module      String?  @map("module") @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(uuid())
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ==================== USUARIOS ====================
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique @map("email") @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  roleId       String    @map("role_id") @db.Uuid
+  status       String    @default("active") @map("status") @db.VarChar(20)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  role      Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions  UserSession[]
+  cashier   Cashier?
+  player    Player?
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model UserSession {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  userAgent String?  @map("user_agent") @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+// ==================== CAJEROS Y JUGADORES ====================
+
+model Cashier {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id") @db.Uuid
+  fullName          String   @map("full_name") @db.VarChar(255)
+  phone             String?  @map("phone") @db.VarChar(50)
+  commissionPercent Decimal  @default(0) @map("commission_percent") @db.Decimal(5, 2)
+  status            String   @default("active") @map("status") @db.VarChar(20)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@map("cashiers")
+}
+
+model Player {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id") @db.Uuid
+  fullName  String   @map("full_name") @db.VarChar(255)
+  phone     String?  @map("phone") @db.VarChar(50)
+  balancePts Decimal @default(0) @map("balance_pts") @db.Decimal(18, 2)
+  status    String   @default("active") @map("status") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@map("players")
+}
+
+// ==================== LOTERÍAS ====================
+
+model Lottery {
+  id        String   @id @default(uuid())
+  name      String   @map("name") @db.VarChar(255)
+  code      String   @unique @map("code") @db.VarChar(50)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  schedules    LotterySchedule[]
+  payoutConfigs PayoutConfig[]
+  ticketItems  TicketItem[]
+
+  @@map("lotteries")
+}
+
+model LotterySchedule {
+  id         String   @id @default(uuid())
+  lotteryId  String   @map("lottery_id") @db.Uuid
+  dayOfWeek  Int      @map("day_of_week")
+  openTime   String   @map("open_time") @db.VarChar(5)
+  closeTime  String   @map("close_time") @db.VarChar(5)
+  drawTime   String   @map("draw_time") @db.VarChar(5)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  lottery Lottery @relation(fields: [lotteryId], references: [id], onDelete: Cascade)
+
+  @@map("lottery_schedules")
+}
+
+// ==================== TIPOS DE JUGADA Y PAGOS ====================
+
+model BetType {
+  id             String   @id @default(uuid())
+  slug           String   @unique @map("slug") @db.VarChar(40)
+  name           String   @map("name") @db.VarChar(100)
+  numbersCount   Int      @map("numbers_count")
+  minAmountPts  Decimal  @default(0) @map("min_amount_pts") @db.Decimal(18, 2)
+  maxAmountPts   Decimal  @map("max_amount_pts") @db.Decimal(18, 2)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  payoutConfigs PayoutConfig[]
+  ticketItems   TicketItem[]
+
+  @@map("bet_types")
+}
+
+model PayoutConfig {
+  id           String   @id @default(uuid())
+  betTypeId    String   @map("bet_type_id") @db.Uuid
+  lotteryId    String?  @map("lottery_id") @db.Uuid
+  variant      String   @map("variant") @db.VarChar(40)
+  multiplier   Decimal  @map("multiplier") @db.Decimal(10, 2)
+  isActive     Boolean  @default(true) @map("is_active")
+  validFrom    DateTime @map("valid_from") @db.Date
+  validTo      DateTime? @map("valid_to") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  betType  BetType  @relation(fields: [betTypeId], references: [id], onDelete: Cascade)
+  lottery  Lottery? @relation(fields: [lotteryId], references: [id], onDelete: Cascade)
+
+  @@map("payout_configs")
+}
+
+// ==================== TICKETS ====================
+
+model Ticket {
+  id            String   @id @default(uuid())
+  number        String   @unique @map("number") @db.VarChar(50)
+  playerId      String   @map("player_id") @db.Uuid
+  cashierId     String?  @map("cashier_id") @db.Uuid
+  totalAmountPts Decimal @map("total_amount_pts") @db.Decimal(18, 2)
+  status        String   @default("pending") @map("status") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  player  Player      @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  cashier Cashier?    @relation(fields: [cashierId], references: [id], onDelete: SetNull)
+  items   TicketItem[]
+
+  @@map("tickets")
+}
+
+model TicketItem {
+  id               String   @id @default(uuid())
+  ticketId         String   @map("ticket_id") @db.Uuid
+  lotteryId        String   @map("lottery_id") @db.Uuid
+  betTypeId        String   @map("bet_type_id") @db.Uuid
+  numbers          String   @map("numbers") @db.VarChar(50)
+  amountPts        Decimal  @map("amount_pts") @db.Decimal(18, 2)
+  potentialPayoutPts Decimal? @map("potential_payout_pts") @db.Decimal(18, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  ticket  Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  lottery Lottery  @relation(fields: [lotteryId], references: [id], onDelete: Restrict)
+  betType BetType  @relation(fields: [betTypeId], references: [id], onDelete: Restrict)
+
+  @@map("ticket_items")
+}
+
+// ==================== AUDITORÍA ====================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id") @db.Uuid
+  action     String   @map("action") @db.VarChar(80)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String?  @map("entity_id") @db.Uuid
+  payload    Json?    @map("payload")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
